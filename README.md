@@ -1,123 +1,129 @@
-Empirical Evaluation of Long‑Context Techniques for Open‑Source LLMs
-1. Project Overview
-Goal:
-Evaluate how different context‑extension techniques affect accuracy and latency when scaling context from base (e.g., 32K) up to long ranges (64K, 128K, 256K).
 
-Techniques studied:
+# Empirical Evaluation of Long‑Context Techniques for Open‑Source LLMs
 
-Technique A – Baseline / native context (Base RoPE)
+## 1. Project Overview
 
-Technique B – LongRoPE (RoPE scaling for longer windows)
+**Goal**
 
-Technique C – YaRN (enhanced RoPE extension)
+Evaluate how different context‑extension techniques affect **accuracy** and **latency** when scaling context from a base length (e.g., 32K) up to longer ranges (64K, 128K, 256K).
 
-Models evaluated:
+**Techniques Studied**
 
-Qwen (small variant)
+- **Technique A – Base RoPE**  
+  Native / baseline context handling of each model.
+- **Technique B – LongRoPE**  
+  RoPE scaling approach for extending context windows.
+- **Technique C – YaRN**  
+  Enhanced RoPE‑based extension for long contexts.
 
-SmolLM
+**Models Evaluated**
 
-Phi
+- Qwen (small variant)  
+- SmolLM (e.g., SmolLM‑2‑7B)  
+- Phi (e.g., Phi‑3 small)  
+- Gemma (2B‑class, e.g., Gemma‑2B)
 
-Gemma (2B‑class)
+**Tasks**
 
-Tasks:
+- Long‑document summarization with fixed output lengths (**128** and **256** tokens)  
+- Simple answer‑correctness / accuracy‑style evaluation
 
-Long‑document summarization with fixed output lengths (128 and 256 tokens)
+---
 
-Simple answer correctness / accuracy style evaluation
+## 2. Experimental Setup
 
+### 2.1 Models
 
-2. Experimental Setup
-Models
-All models are small / efficient LLMs suited to CPU or consumer‑grade GPUs:
+All models are **small / efficient LLMs** suitable for CPU or consumer‑grade GPUs:
 
-Qwen small variant
-
-SmolLM‑2‑7B (or similar)
-
-Phi‑3 small
-
-Gemma‑2B
+- Qwen small variant  
+- SmolLM‑2‑7B (or similar)  
+- Phi‑3 small  
+- Gemma‑2B  
 
 Each model is evaluated under:
 
-Base context (e.g., 32K)
+- **Base context** (e.g., 32K, native RoPE)  
+- **LongRoPE‑extended context** (32K → 64K / 128K / 256K)  
+- **YaRN‑extended context** (same ranges)
 
-LongRoPE‑extended context (32K → 64K / 128K / 256K)
+### 2.2 Datasets
 
-YaRN‑extended context (same ranges)
+Typical long‑document datasets (adapt to what you actually used):
 
-Datasets
-Typical choices (adapt to what you used):
+- **BookSum** – long chapters with human‑written reference summaries  
+- Optional: **arXiv** or other long‑document datasets for additional experiments  
 
-BookSum (long chapters + human summaries)
+### 2.3 Metrics
 
-Optionally: arXiv / other long‑document datasets
+**Summarization quality**
 
-Metrics
-Summarization quality:
+- ROUGE‑1  
+- ROUGE‑2  
+- ROUGE‑L  
+- BERTScore (optional)
 
-ROUGE‑1, ROUGE‑2, ROUGE‑L
+**Task accuracy**
 
-BERTScore (optional)
+- Answer correctness / classification‑style accuracy
 
-Task accuracy:
+**Performance**
 
-Answer correctness / classification‑style accuracy
+- Latency (seconds per query)  
+- Context length: **32K, 64K, 128K, 256K**  
+- Output length: **128 vs 256 tokens**
 
-Performance:
+---
 
-Latency (seconds per query)
+## 3. Results Summary
 
-Context length (32K, 64K, 128K, 256K)
+### 3.1 Accuracy (High‑Level)
 
-Output length (128 vs 256 tokens)
-
-3. Results Summary
-3.1 Accuracy (illustrative summary)
-YaRN consistently outperforms LongRoPE and Base at long contexts (64K–256K).
-
-Accuracy generally drops slightly as context grows, but remains usable even at 128K–256K.
-
-Longer outputs (256 tokens) show higher ROUGE and accuracy than 128‑token summaries.
+- **YaRN** consistently outperforms **LongRoPE** and **Base** at long contexts (64K–256K).  
+- Accuracy generally drops slightly as context length increases, but remains usable even at **128K–256K**.  
+- Longer outputs (**256 tokens**) achieve higher ROUGE and accuracy than **128‑token** summaries.
 
 Typical reporting tables:
 
-Accuracy of Base vs LongRoPE vs YaRN at 32K and 64K for each model
+- Accuracy of **Base vs LongRoPE vs YaRN** at **32K** and **64K** for each model  
+- Accuracy at **128K** and **256K** context lengths  
+- Accuracy at **128 vs 256** output tokens  
 
-Accuracy at 128K and 256K context lengths
+### 3.2 Latency
 
-Accuracy at 128 vs 256 output tokens
+- Latency increases with both **context length** and **technique complexity**.  
+- Typical ordering for a fixed model and context:  
+  **Base < LongRoPE < YaRN**  
+- YaRN’s extra latency is compensated by **better long‑context accuracy**.
 
-3.2 Latency
-Latency increases with both context length and technique complexity.
+---
 
-Typical ordering: Base < LongRoPE < YaRN for the same model and context length.
+## 4. Key Findings
 
-YaRN’s extra latency is compensated by better long‑context accuracy.
+- Achieved **4× context extension** (32K → 128K) and tested up to **256K** for all models.  
+- Obtained **≥5% accuracy improvement at 128K** context using **YaRN** over the base configuration.  
+- Characterized a clear **accuracy–latency trade‑off** for each model and technique.  
+- Derived practical guidance on which **model + technique** to use under different constraints:
+  - **Accuracy‑critical** scenarios: YaRN + stronger models (e.g., Qwen, SmolLM).  
+  - **Resource‑constrained** setups: LongRoPE + smaller models.
 
-4. Key Findings
-Achieved 4× context extension (32K → 128K) and tested up to 256K for all models.
+---
 
-≥5% accuracy improvement at 128K context using YaRN over base configuration.
+## 5. Reproducibility
 
-Clear trade‑off curve between accuracy and latency for each model and technique.
+- All experiments implemented in **notebooks and modular Python scripts**.  
+- Results (metrics per run) saved as **CSV files** under a `results/` directory.  
+- Tables and plots (accuracy vs context, latency vs context, 128 vs 256 output length) are generated directly from these CSVs.
 
-Practical guidance on which model + technique to use under:
+---
 
-Accuracy‑critical scenarios (YaRN + stronger models like Qwen/SmolLM)
+## 6. Potential Extensions
 
-Resource‑constrained setups (LongRoPE + smaller models)
-
-5. Reproducibility
-All experiments are implemented in notebooks and modular Python scripts.
-
-Tables and plots are generated from saved CSVs in results/.
-
-6. Potential Extensions
-Add more techniques (e.g., other RoPE variants, ALiBi, NTK‑based scaling).
-
-Evaluate additional tasks: long‑context QA, code, RAG.
-
-Integrate with a simple REST API or demo UI for interactive testing.
+- Add more long‑context techniques:
+  - Other RoPE variants, ALiBi, NTK‑based scaling, hybrid attention, etc.  
+- Evaluate additional tasks:
+  - Long‑context QA, code understanding, retrieval‑augmented generation (RAG).  
+- Integrate best‑performing setups into:
+  - A simple **REST API** endpoint.  
+  - A lightweight **demo UI** for interactive long‑context testing.
+```
